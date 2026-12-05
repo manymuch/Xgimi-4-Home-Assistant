@@ -7,10 +7,12 @@
         "data": {
           "name": "Nombre del proyector",
           "host": "Host o dirección IP del proyector",
-          "wake_backend": "Backend de activación"
+          "wake_backend": "Backend de activación",
+          "remote_mac": "Dirección MAC del mando físico (opcional)"
         },
         "data_description": {
-          "wake_backend": "Elige Bluetooth local para este host de Home Assistant o ESP32 para pulsar un botón de Home Assistant. El backend no se puede cambiar después de la configuración."
+          "wake_backend": "Elige Bluetooth local para este host de Home Assistant o ESP32 para pulsar un botón de Home Assistant. El backend no se puede cambiar después de la configuración.",
+          "remote_mac": "Si se proporciona, Home Assistant supervisa los anuncios BLE de este mando y actualiza el token local automáticamente."
         }
       },
       "local": {
@@ -39,6 +41,7 @@
     "error": {
       "invalid_host": "El nombre de host o la dirección IP no son válidos.",
       "invalid_backend": "Elige un backend de activación compatible.",
+      "invalid_remote_mac": "Introduce una dirección MAC Bluetooth con el formato 1A:2B:3C:4D:5E:6F.",
       "invalid_token": "El token debe contener entre 1 y 16 bytes hexadecimales.",
       "invalid_adapter": "Elige uno de los adaptadores descubiertos compatibles con publicidad BLE.",
       "invalid_button": "Elige una entidad de botón o botón de entrada de Home Assistant."
@@ -57,18 +60,22 @@
           "alive_port": "Puerto de comprobación de accesibilidad",
           "scan_interval": "Intervalo de actualización del estado",
           "debug_logging": "Activar registro de depuración",
+          "remote_mac": "Dirección MAC del mando físico",
           "bluetooth_adapter": "Adaptador Bluetooth local",
           "advertisement_duration": "Duración de la publicidad",
           "ble_increment": "Incrementar el contador del token BLE",
+          "wake_only": "Mostrar solo un botón de encendido",
           "wake_button": "Botón de activación"
         },
         "data_description": {
           "alive_port": "Puerto TCP usado para detectar si el proyector está encendido. El valor predeterminado es 554.",
           "scan_interval": "Frecuencia de actualización del estado del proyector, en segundos. El valor predeterminado es 30.",
           "debug_logging": "Registra actividad detallada de activación y BlueZ local. Está desactivado de forma predeterminada.",
+          "remote_mac": "Supervisa los anuncios BLE de este mando y guarda los cambios del token. Home Assistant debe recibir sus anuncios.",
           "bluetooth_adapter": "Elige un adaptador local descubierto compatible con publicidad BLE.",
           "advertisement_duration": "Tiempo que se registra cada anuncio Bluetooth local, entre 1 y 10 segundos.",
           "ble_increment": "Al activarlo, el primer envío usa el token configurado y cada envío posterior incrementa el byte 0 módulo 256. El contador solo está en memoria y se reinicia al reiniciar Home Assistant.",
+          "wake_only": "Sustituye los controles remotos por un botón de encendido sin estado. Úsalo si el proyector no admite controles por red.",
           "wake_button": "El botón de Home Assistant seleccionado se pulsa una vez por cada solicitud de activación."
         }
       }

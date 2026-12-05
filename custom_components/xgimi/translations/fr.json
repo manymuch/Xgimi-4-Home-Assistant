@@ -7,10 +7,12 @@
         "data": {
           "name": "Nom du projecteur",
           "host": "Hôte ou adresse IP du projecteur",
-          "wake_backend": "Backend de réveil"
+          "wake_backend": "Backend de réveil",
+          "remote_mac": "Adresse MAC de la télécommande physique (facultatif)"
         },
         "data_description": {
-          "wake_backend": "Choisissez Bluetooth local pour cet hôte Home Assistant, ou ESP32 pour appuyer sur un bouton Home Assistant. Le backend ne peut plus être modifié après la configuration."
+          "wake_backend": "Choisissez Bluetooth local pour cet hôte Home Assistant, ou ESP32 pour appuyer sur un bouton Home Assistant. Le backend ne peut plus être modifié après la configuration.",
+          "remote_mac": "Si elle est indiquée, Home Assistant surveille les annonces BLE de cette télécommande et met automatiquement à jour le token local."
         }
       },
       "local": {
@@ -39,6 +41,7 @@
     "error": {
       "invalid_host": "Le nom d’hôte ou l’adresse IP est invalide.",
       "invalid_backend": "Choisissez un backend de réveil pris en charge.",
+      "invalid_remote_mac": "Saisissez une adresse MAC Bluetooth au format 1A:2B:3C:4D:5E:6F.",
       "invalid_token": "Le token doit contenir de 1 à 16 octets hexadécimaux.",
       "invalid_adapter": "Choisissez un adaptateur détecté compatible avec la publicité BLE.",
       "invalid_button": "Choisissez une entité bouton ou bouton d’entrée Home Assistant."
@@ -57,18 +60,22 @@
           "alive_port": "Port de vérification de disponibilité",
           "scan_interval": "Intervalle d’actualisation de l’état",
           "debug_logging": "Activer les journaux de débogage",
+          "remote_mac": "Adresse MAC de la télécommande physique",
           "bluetooth_adapter": "Adaptateur Bluetooth local",
           "advertisement_duration": "Durée de la publicité",
           "ble_increment": "Incrémenter le compteur du token BLE",
+          "wake_only": "Afficher uniquement un bouton d’allumage",
           "wake_button": "Bouton de réveil"
         },
         "data_description": {
           "alive_port": "Port TCP utilisé pour détecter si le projecteur est allumé. Valeur par défaut : 554.",
           "scan_interval": "Fréquence d’actualisation de l’état du projecteur, en secondes. Valeur par défaut : 30.",
           "debug_logging": "Journalise en détail le réveil et l’activité BlueZ locale. Désactivé par défaut.",
+          "remote_mac": "Surveillez les annonces BLE de cette télécommande et enregistrez les changements de token. Home Assistant doit recevoir ses annonces.",
           "bluetooth_adapter": "Choisissez un adaptateur local détecté compatible avec la publicité BLE.",
           "advertisement_duration": "Durée d’enregistrement de chaque publicité Bluetooth locale, de 1 à 10 secondes.",
           "ble_increment": "Lorsqu’il est activé, le premier envoi utilise le token configuré et chaque envoi suivant incrémente l’octet 0 modulo 256. Le compteur reste en mémoire et est réinitialisé après un redémarrage.",
+          "wake_only": "Remplace les commandes de la télécommande par un bouton d’allumage sans état. À utiliser si le projecteur ne peut pas être contrôlé par le réseau.",
           "wake_button": "Le bouton Home Assistant sélectionné est pressé une fois par demande de réveil."
         }
       }

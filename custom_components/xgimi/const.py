@@ -18,6 +18,8 @@ CONF_BLE_INCREMENT: Final = "ble_increment"
 CONF_DEBUG_LOGGING: Final = "debug_logging"
 CONF_ALIVE_PORT: Final = "alive_port"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
+CONF_WAKE_ONLY: Final = "wake_only"
+CONF_REMOTE_MAC: Final = "remote_mac"
 WAKE_BUTTON_DOMAINS: Final = ("button", "input_button")
 
 WAKE_BACKEND_LOCAL: Final = "local"

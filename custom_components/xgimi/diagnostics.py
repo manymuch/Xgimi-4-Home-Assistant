@@ -28,6 +28,13 @@ async def async_get_config_entry_diagnostics(
         "last_successful_wake": (
             last_success.isoformat() if last_success is not None else None
         ),
+        "ble_token_monitor_active": runtime.ble_token_monitor is not None,
+        "ble_token_last_updated": (
+            runtime.ble_token_monitor.last_token_update.isoformat()
+            if runtime.ble_token_monitor
+            and runtime.ble_token_monitor.last_token_update is not None
+            else None
+        ),
         "projector_reachable": runtime.api.projector_reachable,
         "setup_wake_error": (
             runtime.setup_wake_error.error_code

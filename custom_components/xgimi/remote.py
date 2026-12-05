@@ -19,6 +19,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from .const import (
     COMMAND_POWER_OFF,
     COMMAND_POWER_ON,
+    CONF_WAKE_ONLY,
 )
 from .entity import xgimi_device_info
 from .runtime import XgimiRuntimeData
@@ -33,6 +34,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up an XGIMI remote from a config entry."""
+    if config_entry.options.get(CONF_WAKE_ONLY, False):
+        return
     unique_id = config_entry.unique_id
     assert unique_id is not None
     async_add_entities(

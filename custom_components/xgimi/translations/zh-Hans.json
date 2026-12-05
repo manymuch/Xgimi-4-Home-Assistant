@@ -7,10 +7,12 @@
         "data": {
           "name": "投影仪名称",
           "host": "投影仪 IP 或主机名",
-          "wake_backend": "唤醒后端"
+          "wake_backend": "唤醒后端",
+          "remote_mac": "实体遥控器 MAC 地址（可选）"
         },
         "data_description": {
-          "wake_backend": "为当前 Home Assistant 主机选择本地蓝牙，或选择 ESP32 来按下 Home Assistant 按钮。配置后不能更换后端。"
+          "wake_backend": "为当前 Home Assistant 主机选择本地蓝牙，或选择 ESP32 来按下 Home Assistant 按钮。配置后不能更换后端。",
+          "remote_mac": "填写后，Home Assistant 将监听此遥控器的 BLE 广播并自动更新本地唤醒 token。"
         }
       },
       "local": {
@@ -39,6 +41,7 @@
     "error": {
       "invalid_host": "主机名或 IP 地址无效。",
       "invalid_backend": "请选择受支持的唤醒后端。",
+      "invalid_remote_mac": "请输入格式为 1A:2B:3C:4D:5E:6F 的蓝牙 MAC 地址。",
       "invalid_token": "token 必须是 1–16 字节的十六进制数据。",
       "invalid_adapter": "请选择已发现且支持 BLE 广播的设备。",
       "invalid_button": "请选择 Home Assistant 按钮或输入按钮实体。"
@@ -57,18 +60,22 @@
           "alive_port": "开机状态检测端口",
           "scan_interval": "状态刷新间隔",
           "debug_logging": "启用调试日志",
+          "remote_mac": "实体遥控器 MAC 地址",
           "bluetooth_adapter": "本地蓝牙设备",
           "advertisement_duration": "广播持续时间",
           "ble_increment": "蓝牙开机token自动递增",
+          "wake_only": "仅显示开机按钮",
           "wake_button": "唤醒按钮"
         },
         "data_description": {
           "alive_port": "用于检测投影仪是否开机的 TCP 端口。默认值为 554。",
           "scan_interval": "刷新投影仪电源状态的间隔（秒）。默认值为 30。",
           "debug_logging": "记录详细的唤醒和本地 BlueZ 活动。默认关闭。",
+          "remote_mac": "监听此遥控器的 BLE 广播并保存 token 变化。Home Assistant 必须能收到其广播。",
           "bluetooth_adapter": "选择已发现且支持 BLE 广播的本地蓝牙设备。",
           "advertisement_duration": "每次本地蓝牙广播的注册时间，范围为 1 到 10 秒。",
           "ble_increment": "启用后，第一次发送使用配置的蓝牙开机token，之后每次发送将第 0 字节按 256 取模递增。计数器仅保存在内存中，重启后重置。",
+          "wake_only": "用无状态的开机按钮替代遥控器控制。适用于不支持网络控制的投影仪。",
           "wake_button": "每次请求唤醒时按下一次所选的 Home Assistant 按钮。"
         }
       }

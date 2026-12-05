@@ -52,7 +52,8 @@ Payload: 51f55a6d78e450ffffff0000000b000d
 The setup flow has two stages:
 
 1. Enter the projector name, host/IP address, and choose either **Local
-   Bluetooth** or **ESP32**.
+   Bluetooth** or **ESP32**. Optionally enter the physical remote's Bluetooth
+   MAC address to monitor its changing BLE token.
 2. Complete the selected backend:
    - **Local Bluetooth:** enter the BLE token and choose a concrete,
      advertising-capable local Bluetooth adapter discovered on the Home
@@ -73,6 +74,13 @@ Options Flow settings:
 * Local bluetooth adapter
 * Advertisement duration
 * Incremental BLE token counter, see [issue 38](https://github.com/manymuch/Xgimi-4-Home-Assistant/issues/38)
+* Physical remote MAC address: listen for its Bluetooth advertisements and
+  persist updated tokens for local Bluetooth wake. This requires Home
+  Assistant's Bluetooth integration to receive advertisements from the remote.
+* **Show a Power On button only**: replace the remote entity with a stateless
+  wake button for projectors that do not support this integration's network
+  controls. This setting is manual; network reachability alone cannot determine
+  whether power-off commands are supported.
 
 
 ## Options and diagnostics

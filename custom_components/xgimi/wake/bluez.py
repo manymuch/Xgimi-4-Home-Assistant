@@ -449,6 +449,12 @@ class BlueZWakeBackend:
             raise InvalidAdvertisementDataError
         return payload
 
+    def update_token(self, token: str) -> None:
+        """Replace the configured token after observing the physical remote."""
+        self._token = token.lower()
+        payload = self._manufacturer_payload()
+        self._counter = (payload[0] + 1) % 256 if self.incremental else None
+
     def _payload_for_send(self) -> bytes:
         """Return the next BLE payload, optionally advancing its first byte."""
         payload = self._manufacturer_payload()

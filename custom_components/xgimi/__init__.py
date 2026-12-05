@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
 
+from .ble_monitor import BLETokenMonitor
 from .const import (
     CONF_ALIVE_PORT,
+    CONF_REMOTE_MAC,
+    CONF_WAKE_ONLY,
     DEFAULT_ALIVE_PORT,
     DOMAIN,
     WAKE_BACKEND_LOCAL,
@@ -17,10 +21,13 @@ from .const import (
 from .pyxgimi import XgimiApi
 from .repairs import async_clear_wake_repairs, async_set_wake_repair
 from .runtime import XgimiRuntimeData
+from .wake.bluez import BlueZWakeBackend
 from .wake.exceptions import WakeBackendError
 from .wake.factory import create_wake_backend, wake_backend_config
 
-PLATFORMS: Final[list[Platform]] = [Platform.REMOTE]
+_LOGGER = logging.getLogger(__name__)
+
+PLATFORMS: Final[list[Platform]] = [Platform.BUTTON, Platform.REMOTE]
 
 XgimiConfigEntry = ConfigEntry[XgimiRuntimeData]
 
@@ -56,6 +63,22 @@ async def async_setup_entry(
         debug_logging=config.debug_logging,
         setup_wake_error=setup_error,
     )
+    remote_mac = entry.options.get(CONF_REMOTE_MAC, entry.data.get(CONF_REMOTE_MAC))
+    if (
+        config.configured_backend == WAKE_BACKEND_LOCAL
+        and isinstance(remote_mac, str)
+        and remote_mac
+        and isinstance(wake_backend, BlueZWakeBackend)
+    ):
+        monitor = BLETokenMonitor(hass, entry, wake_backend, remote_mac)
+        try:
+            monitor.register_callback()
+        except Exception:
+            _LOGGER.exception(
+                "Could not start BLE token monitoring for remote %s", remote_mac
+            )
+        else:
+            runtime.ble_token_monitor = monitor
     entry.runtime_data = runtime
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -21,6 +22,8 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_WAKE_BACKEND,
     CONF_WAKE_BUTTON,
+    CONF_REMOTE_MAC,
+    CONF_WAKE_ONLY,
     DEFAULT_ADVERTISEMENT_DURATION,
     DEFAULT_ALIVE_PORT,
     DEFAULT_BLE_INCREMENT,
@@ -83,6 +86,16 @@ def _is_wake_button_entity(entity_id: Any) -> bool:
         return False
     domain, separator, object_id = entity_id.partition(".")
     return bool(separator and object_id and domain in WAKE_BUTTON_DOMAINS)
+
+
+def _normalize_remote_mac(value: Any) -> str | None:
+    """Validate and normalize an optional Bluetooth MAC address."""
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    mac = value.strip().upper()
+    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", mac):
+        return None
+    return mac
 
 
 class _WakeFlowMixin:
@@ -151,6 +164,9 @@ class XgimiConfigFlow(
                 errors[CONF_HOST] = "invalid_host"
             if user_input.get(CONF_WAKE_BACKEND) not in BACKEND_OPTIONS:
                 errors[CONF_WAKE_BACKEND] = "invalid_backend"
+            remote_mac = _normalize_remote_mac(user_input.get(CONF_REMOTE_MAC, ""))
+            if remote_mac is None:
+                errors[CONF_REMOTE_MAC] = "invalid_remote_mac"
 
             if not errors:
                 self._selected_backend = user_input[CONF_WAKE_BACKEND]
@@ -159,6 +175,8 @@ class XgimiConfigFlow(
                     CONF_HOST: user_input[CONF_HOST],
                     CONF_WAKE_BACKEND: self._selected_backend,
                 }
+                if remote_mac:
+                    self._core_data[CONF_REMOTE_MAC] = remote_mac
                 await self.async_set_unique_id(
                     f"{user_input[CONF_NAME]}-{user_input[CONF_HOST]}"
                 )
@@ -187,6 +205,10 @@ class XgimiConfigFlow(
                             DEFAULT_WAKE_BACKEND,
                         ),
                     ): _backend_selector(),
+                    vol.Optional(
+                        CONF_REMOTE_MAC,
+                        default=defaults.get(CONF_REMOTE_MAC, ""),
+                    ): str,
                 }
             ),
             errors=errors,
@@ -338,6 +360,17 @@ class XgimiOptionsFlow(_WakeFlowMixin, config_entries.OptionsFlowWithReload):
                 CONF_DEBUG_LOGGING,
                 default=current.debug_logging,
             ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_WAKE_ONLY,
+                default=self.config_entry.options.get(CONF_WAKE_ONLY, False),
+            ): selector.BooleanSelector(),
+            vol.Optional(
+                CONF_REMOTE_MAC,
+                default=self.config_entry.options.get(
+                    CONF_REMOTE_MAC,
+                    self.config_entry.data.get(CONF_REMOTE_MAC, ""),
+                ),
+            ): str,
         }
 
         adapter_options: list[selector.SelectOptionDict] = []
@@ -390,6 +423,8 @@ class XgimiOptionsFlow(_WakeFlowMixin, config_entries.OptionsFlowWithReload):
 
         errors: dict[str, str] = {}
         if user_input is not None:
+            if _normalize_remote_mac(user_input.get(CONF_REMOTE_MAC, "")) is None:
+                errors[CONF_REMOTE_MAC] = "invalid_remote_mac"
             if current.configured_backend == WAKE_BACKEND_LOCAL:
                 if user_input.get(CONF_BLUETOOTH_ADAPTER) not in {
                     option["value"] for option in adapter_options
@@ -404,7 +439,18 @@ class XgimiOptionsFlow(_WakeFlowMixin, config_entries.OptionsFlowWithReload):
                     CONF_ALIVE_PORT: user_input[CONF_ALIVE_PORT],
                     CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
                     CONF_DEBUG_LOGGING: user_input[CONF_DEBUG_LOGGING],
+                    CONF_WAKE_ONLY: user_input[CONF_WAKE_ONLY],
                 }
+                remote_mac = _normalize_remote_mac(
+                    user_input.get(
+                        CONF_REMOTE_MAC,
+                        self.config_entry.options.get(
+                            CONF_REMOTE_MAC,
+                            self.config_entry.data.get(CONF_REMOTE_MAC, ""),
+                        ),
+                    )
+                )
+                options[CONF_REMOTE_MAC] = remote_mac or ""
                 if current.configured_backend == WAKE_BACKEND_LOCAL:
                     options.update(
                         {

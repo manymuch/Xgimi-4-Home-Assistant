@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from homeassistant.core import HomeAssistant
 
+from .ble_monitor import BLETokenMonitor
 from .const import WAKE_BACKEND_LOCAL, WAKE_RESULT_SUCCESS
 from .pyxgimi import XgimiApi
 from .repairs import async_clear_wake_repairs, async_set_wake_repair
@@ -30,6 +31,7 @@ class XgimiRuntimeData:
     scan_interval: int
     debug_logging: bool
     setup_wake_error: WakeBackendError | None = None
+    ble_token_monitor: BLETokenMonitor | None = None
     last_wake_result: str | None = None
     last_successful_wake: datetime | None = None
     _wake_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
@@ -60,6 +62,8 @@ class XgimiRuntimeData:
             if self._closed:
                 return
             self._closed = True
+            if self.ble_token_monitor is not None:
+                self.ble_token_monitor.close()
             with suppress(Exception):
                 await self.wake_backend.async_close()
 

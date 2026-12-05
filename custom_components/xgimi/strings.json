@@ -7,10 +7,12 @@
         "data": {
           "name": "Projector name",
           "host": "Projector host or IP address",
-          "wake_backend": "Wake backend"
+          "wake_backend": "Wake backend",
+          "remote_mac": "Physical remote MAC address (optional)"
         },
         "data_description": {
-          "wake_backend": "Choose Local Bluetooth for this Home Assistant host, or ESP32 to press a Home Assistant button. The backend cannot be changed after setup."
+          "wake_backend": "Choose Local Bluetooth for this Home Assistant host, or ESP32 to press a Home Assistant button. The backend cannot be changed after setup.",
+          "remote_mac": "When provided, Home Assistant listens for this remote's BLE advertisements and updates the local wake token automatically. Find its address in the Bluetooth Advertisement Monitor."
         }
       },
       "local": {
@@ -39,6 +41,7 @@
     "error": {
       "invalid_host": "The hostname or IP address is invalid.",
       "invalid_backend": "Choose a supported wake backend.",
+      "invalid_remote_mac": "Enter a Bluetooth MAC address in the format 1A:2B:3C:4D:5E:6F.",
       "invalid_token": "The token must be 1–16 bytes of hexadecimal data.",
       "invalid_adapter": "Choose one of the discovered advertising-capable adapters.",
       "invalid_button": "Choose a Home Assistant button or input button entity."
@@ -57,18 +60,22 @@
           "alive_port": "Reachability probe port",
           "scan_interval": "State refresh interval",
           "debug_logging": "Enable debug logging",
+          "remote_mac": "Physical remote MAC address",
           "bluetooth_adapter": "Local Bluetooth adapter",
           "advertisement_duration": "Advertisement duration",
           "ble_increment": "Increment the BLE token counter",
+          "wake_only": "Show a Power On button only",
           "wake_button": "Wake button"
         },
         "data_description": {
           "alive_port": "TCP port used to detect whether the projector is powered on. Defaults to 554.",
           "scan_interval": "How often the projector power state is refreshed, in seconds. Defaults to 30.",
           "debug_logging": "Log detailed wake and local BlueZ activity. Disabled by default.",
+          "remote_mac": "Monitor this remote's BLE advertisements and persist token changes. Requires Home Assistant Bluetooth to receive advertisements.",
           "bluetooth_adapter": "Choose a discovered local adapter with BLE advertising support.",
           "advertisement_duration": "How long each local Bluetooth advertisement is registered, from 1 to 10 seconds.",
           "ble_increment": "When enabled, the first send uses the configured token; each later send increments byte 0 modulo 256. The counter is memory-only and resets after restart.",
+          "wake_only": "Replace the remote controls with a stateless Power On button. Use this for projectors that cannot be controlled over the network.",
           "wake_button": "The selected Home Assistant button is pressed once for each wake request."
         }
       }
