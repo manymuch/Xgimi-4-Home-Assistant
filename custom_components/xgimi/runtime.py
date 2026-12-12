@@ -32,36 +32,52 @@ class XgimiRuntimeData:
     setup_wake_error: WakeBackendError | None = None
     last_wake_result: str | None = None
     last_successful_wake: datetime | None = None
-    _wake_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
+    _wake_task: asyncio.Task[None] | None = field(default=None, init=False)
     _closed: bool = field(default=False, init=False)
 
     async def async_wake(self) -> None:
-        """Wake the projector through the selected backend."""
-        async with self._wake_lock:
-            if self._closed:
-                raise WakeBackendClosedError
-            try:
-                await self.wake_backend.async_wake()
-            except asyncio.CancelledError:
-                raise
-            except WakeBackendError as err:
-                self.record_wake_failure(err)
-                raise
-            except Exception as err:
-                safe_error = WakeBackendError()
-                self.record_wake_failure(safe_error)
-                raise safe_error from err
+        """Join overlapping requests without queueing another transmission."""
+        if self._closed:
+            raise WakeBackendClosedError
+        task = self._wake_task
+        if task is None or task.done():
+            task = self._wake_task = self.hass.async_create_task(
+                self._async_dispatch_wake(), "XGIMI wake", eager_start=False
+            )
+        # A caller timing out must not cancel a wake shared with other callers.
+        try:
+            await asyncio.shield(task)
+        finally:
+            if task.done() and self._wake_task is task:
+                self._wake_task = None
 
-            self.record_wake_success()
+    async def _async_dispatch_wake(self) -> None:
+        """Dispatch once and record the result once for all callers."""
+        try:
+            await self.wake_backend.async_wake()
+        except asyncio.CancelledError:
+            raise
+        except WakeBackendClosedError:
+            raise
+        except WakeBackendError as err:
+            self.record_wake_failure(err)
+            raise
+        except Exception as err:
+            safe_error = WakeBackendError()
+            self.record_wake_failure(safe_error)
+            raise safe_error from err
+
+        self.record_wake_success()
 
     async def async_close(self) -> None:
-        """Close the wake backend exactly once."""
-        async with self._wake_lock:
-            if self._closed:
-                return
-            self._closed = True
-            with suppress(Exception):
-                await self.wake_backend.async_close()
+        """Stop the backend and drain any shared wake before unloading."""
+        if self._closed:
+            return
+        self._closed = True
+        with suppress(Exception):
+            await self.wake_backend.async_close()
+        if self._wake_task is not None:
+            await asyncio.gather(self._wake_task, return_exceptions=True)
 
     def record_wake_success(self) -> None:
         """Record a successful wake and clear local Bluetooth repairs."""

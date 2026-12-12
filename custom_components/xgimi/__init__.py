@@ -17,6 +17,7 @@ from .const import (
 from .pyxgimi import XgimiApi
 from .repairs import async_clear_wake_repairs, async_set_wake_repair
 from .runtime import XgimiRuntimeData
+from .wake.counter import counter_store
 from .wake.exceptions import WakeBackendError
 from .wake.factory import create_wake_backend, wake_backend_config
 
@@ -85,3 +86,8 @@ async def async_unload_entry(
     await entry.runtime_data.async_close()
     hass.data[DOMAIN].pop(entry.entry_id, None)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: XgimiConfigEntry) -> None:
+    """Forget the saved counter when this projector is removed."""
+    await counter_store(hass, entry.entry_id).async_remove()

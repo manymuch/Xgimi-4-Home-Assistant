@@ -50,7 +50,7 @@ async def async_get_config_entry_diagnostics(
                     "supported_instances"
                 ),
                 "active_instances": backend_diagnostics.get("active_instances"),
-                "bluez_version": backend_diagnostics.get("bluez_version"),
+                "registration_error": backend_diagnostics.get("registration_error"),
                 "supported_features": backend_diagnostics.get("supported_features"),
                 "supported_includes": backend_diagnostics.get("supported_includes"),
                 "controller_capabilities": backend_diagnostics.get(

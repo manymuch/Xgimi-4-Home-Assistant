@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "xgimi"
 NAME: Final = "XGIMI Projector Remote"
-VERSION: Final = "1.1.4"
+VERSION: Final = "1.1.5"
 MANUFACTURER: Final = "XGIMI"
 DEVICE_MODEL: Final = "Projector"
 
@@ -15,6 +15,7 @@ CONF_WAKE_BUTTON: Final = "wake_button"
 CONF_BLUETOOTH_ADAPTER: Final = "bluetooth_adapter"
 CONF_ADVERTISEMENT_DURATION: Final = "advertisement_duration"
 CONF_BLE_INCREMENT: Final = "ble_increment"
+CONF_PROJECTOR_BLUETOOTH_MAC: Final = "projector_bluetooth_mac"
 CONF_DEBUG_LOGGING: Final = "debug_logging"
 CONF_ALIVE_PORT: Final = "alive_port"
 CONF_SCAN_INTERVAL: Final = "scan_interval"

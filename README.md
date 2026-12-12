@@ -24,13 +24,27 @@ Please give me a star 🤩 if you like it.
 Download a release and copy `custom_components/xgimi` into the Home Assistant
 configuration directory, then restart Home Assistant.
 
-## Finding the BLE token
+## Choosing a local BLE wake token
 
-You need to find the BLE token for your specific device, like:  
-``12D7C7899B9F80FFFFFF3043524B544D``  
-It is only used for power on, you can still use other features if you don't have the BLE token.  
+During setup, fill in **one** of the two fields below. Existing tokens continue
+to work without changes. The ESP32 backend uses its own firmware settings.
 
-You can try to figure it out from MAC address (see [issue38](https://github.com/manymuch/Xgimi-4-Home-Assistant/issues/38)), or try to capture the token from your remote using Home Assistant's built-in Bluetooth Advertisement Monitor:  
+### Option A · Projector Bluetooth MAC address
+
+Enter the projector's Bluetooth adapter address, for example
+`01:23:45:67:89:AB`. Hyphens and compact hexadecimal work too. The remote,
+Wi-Fi, and Ethernet interfaces have different addresses.
+
+The integration generates the 16-byte payload
+`2eab8967452301ffffff3043524b544d` for this example. It starts with `2E`,
+reverses the six address bytes, then appends `FF FF FF 30 43 52 4B 54 4D`.
+This format is based on [standby tests in issue #38](https://github.com/manymuch/Xgimi-4-Home-Assistant/issues/38#issuecomment-7201814056).
+Some models use other suffixes. Use a captured token if the generated format
+doesn't work or the projector's Bluetooth address is unknown.
+
+### Option B · Captured BLE token
+
+Use Home Assistant's Bluetooth Advertisement Monitor to capture the token.
 
 1. Open Settings → Devices & services → Bluetooth → Configure →
    Advertisement Monitor, or use the
@@ -54,26 +68,32 @@ The setup flow has two stages:
 1. Enter the projector name, host/IP address, and choose either **Local
    Bluetooth** or **ESP32**.
 2. Complete the selected backend:
-   - **Local Bluetooth:** enter the BLE token and choose a concrete,
-     advertising-capable local Bluetooth adapter discovered on the Home
-     Assistant host.
+   - For **Local Bluetooth**, choose an advertising-capable adapter on the
+     Home Assistant host and enter either the BLE token or projector Bluetooth MAC.
    - **ESP32:** choose any Home Assistant `button.*` or `input_button.*` entity.
 
 ### ESP32 wake backend
 
-If you HA host device does not have bluetooth, you can have a ESP32 device to emit the BLE wake advertisement. See this example [`assets/esphome-xgimi-wake.yaml`](assets/esphome-xgimi-wake.yaml), you need to edit the file with your own token.    
-Then choosing ESP32 wake backend, and select a `button.*` or `input_button.*` entity, the projector's remote entity `turn_on` will just press that button to have ESP32 to wake the projector.
+If your host lacks Bluetooth, enter the captured token in the
+[ESPHome example](assets/esphome-xgimi-wake.yaml) and install it on the ESP32.
+Select the corresponding button in Home Assistant. The example ignores
+additional presses while the wake script is running. Update the firmware to
+apply this behavior to an existing ESP32.
 
 ### Local Bluetooth wake backend
 
-The local backend uses the Home Assistant host's system D-Bus and BlueZ
-service.  
+BlueZ advertises for four seconds by default. The integration requests a
+20–30 ms interval. Change the adapter or duration in the integration options.
 
-Options Flow settings:
-* Local bluetooth adapter
-* Advertisement duration
-* Incremental BLE token counter, see [issue 38](https://github.com/manymuch/Xgimi-4-Home-Assistant/issues/38)
+**Increment the BLE token counter** defaults to off. Enable it to advance the
+first byte after BlueZ accepts each registration. The first send uses the
+configured byte. The counter wraps from `FF` to `00` and resumes after reloads
+and restarts. Each projector has its own counter. Removing the entry deletes it.
+The integration never rewrites the configured token.
 
+Overlapping `remote.turn_on` and `remote.send_command` calls for `poweron`
+share one wake attempt per projector. A new call after completion starts a
+fresh attempt. Successful dispatch does not confirm that the projector woke.
 
 ## Options and diagnostics
 

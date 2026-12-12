@@ -15,13 +15,15 @@
       },
       "local": {
         "title": "Configure local Bluetooth wake",
-        "description": "Enter the projector BLE token and choose a concrete local adapter that supports BLE advertising.",
+        "description": "Choose a local adapter and enter either a captured BLE token or the projector’s Bluetooth address.",
         "data": {
           "token": "BLE token",
+          "projector_bluetooth_mac": "Projector Bluetooth MAC address",
           "bluetooth_adapter": "Local Bluetooth adapter"
         },
         "data_description": {
           "token": "Hexadecimal manufacturer-data value from key 70; do not include the key itself.",
+          "projector_bluetooth_mac": "Example 01:23:45:67:89:AB. Use the projector’s Bluetooth address. Remote, Wi-Fi and Ethernet addresses will not work. If your model uses a different format, enter a captured token instead.",
           "bluetooth_adapter": "Only discovered local adapters with BLE advertising support are listed."
         }
       },
@@ -41,7 +43,9 @@
       "invalid_backend": "Choose a supported wake backend.",
       "invalid_token": "The token must be 1–16 bytes of hexadecimal data.",
       "invalid_adapter": "Choose one of the discovered advertising-capable adapters.",
-      "invalid_button": "Choose a Home Assistant button or input button entity."
+      "invalid_button": "Choose a Home Assistant button or input button entity.",
+      "choose_token_or_mac": "Enter either a BLE token or a projector Bluetooth address. Leave the other field empty.",
+      "invalid_projector_mac": "Enter a valid Bluetooth address such as 01:23:45:67:89:AB."
     },
     "abort": {
       "already_configured": "This projector is already configured.",
@@ -68,7 +72,7 @@
           "debug_logging": "Log detailed wake and local BlueZ activity. Disabled by default.",
           "bluetooth_adapter": "Choose a discovered local adapter with BLE advertising support.",
           "advertisement_duration": "How long each local Bluetooth advertisement is registered, from 1 to 10 seconds.",
-          "ble_increment": "When enabled, the first send uses the configured token; each later send increments byte 0 modulo 256. The counter is memory-only and resets after restart.",
+          "ble_increment": "Advance the first byte after each successful advertisement registration. The counter wraps at 255 and resumes after restarts. Leave off to reuse the fixed token.",
           "wake_button": "The selected Home Assistant button is pressed once for each wake request."
         }
       }

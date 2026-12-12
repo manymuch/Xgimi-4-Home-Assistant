@@ -51,7 +51,8 @@ esp32_ble:
 
 script:
   - id: send_xgimi_wake_advertisement
-    mode: restart
+    # Ignore repeated presses while the previous advertisement is active.
+    mode: single
     then:
       # Pause proxy scanning before changing the BLE advertising payload. This
       # is optional on roomy hardware, but makes proxy + advertiser coexistence

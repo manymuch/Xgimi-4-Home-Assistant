@@ -15,13 +15,15 @@
       },
       "local": {
         "title": "Configurer le réveil Bluetooth local",
-        "description": "Saisissez le token BLE du projecteur et choisissez un adaptateur local compatible avec la publicité BLE.",
+        "description": "Choisissez un adaptateur local et saisissez le token BLE capturé ou l’adresse Bluetooth du projecteur.",
         "data": {
           "token": "Token BLE",
+          "projector_bluetooth_mac": "Adresse MAC Bluetooth du projecteur",
           "bluetooth_adapter": "Adaptateur Bluetooth local"
         },
         "data_description": {
           "token": "Valeur hexadécimale manufacturer-data de la clé 70 ; n’incluez pas la clé.",
+          "projector_bluetooth_mac": "Exemple 01:23:45:67:89:AB. Utilisez l’adresse Bluetooth du projecteur. Les adresses de la télécommande, du Wi-Fi ou d’Ethernet ne conviennent pas. Si votre modèle utilise un autre format, saisissez le token capturé.",
           "bluetooth_adapter": "Seuls les adaptateurs locaux détectés et compatibles avec la publicité BLE sont listés."
         }
       },
@@ -41,7 +43,9 @@
       "invalid_backend": "Choisissez un backend de réveil pris en charge.",
       "invalid_token": "Le token doit contenir de 1 à 16 octets hexadécimaux.",
       "invalid_adapter": "Choisissez un adaptateur détecté compatible avec la publicité BLE.",
-      "invalid_button": "Choisissez une entité bouton ou bouton d’entrée Home Assistant."
+      "invalid_button": "Choisissez une entité bouton ou bouton d’entrée Home Assistant.",
+      "choose_token_or_mac": "Saisissez le token BLE ou l’adresse Bluetooth du projecteur et laissez l’autre champ vide.",
+      "invalid_projector_mac": "Saisissez une adresse Bluetooth valide comme 01:23:45:67:89:AB."
     },
     "abort": {
       "already_configured": "Ce projecteur est déjà configuré.",
@@ -68,7 +72,7 @@
           "debug_logging": "Journalise en détail le réveil et l’activité BlueZ locale. Désactivé par défaut.",
           "bluetooth_adapter": "Choisissez un adaptateur local détecté compatible avec la publicité BLE.",
           "advertisement_duration": "Durée d’enregistrement de chaque publicité Bluetooth locale, de 1 à 10 secondes.",
-          "ble_increment": "Lorsqu’il est activé, le premier envoi utilise le token configuré et chaque envoi suivant incrémente l’octet 0 modulo 256. Le compteur reste en mémoire et est réinitialisé après un redémarrage.",
+          "ble_increment": "Incrémente le premier octet à chaque enregistrement réussi de l’annonce. Le compteur revient à zéro après 255 et est conservé au redémarrage. Désactivez cette option pour utiliser le token fixe.",
           "wake_button": "Le bouton Home Assistant sélectionné est pressé une fois par demande de réveil."
         }
       }

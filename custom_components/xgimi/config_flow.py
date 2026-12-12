@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -18,6 +19,7 @@ from .const import (
     CONF_BLE_INCREMENT,
     CONF_BLUETOOTH_ADAPTER,
     CONF_DEBUG_LOGGING,
+    CONF_PROJECTOR_BLUETOOTH_MAC,
     CONF_SCAN_INTERVAL,
     CONF_WAKE_BACKEND,
     CONF_WAKE_BUTTON,
@@ -33,9 +35,9 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_ADVERTISEMENT_DURATION,
     MIN_SCAN_INTERVAL,
-    WAKE_BUTTON_DOMAINS,
     WAKE_BACKEND_ESP32,
     WAKE_BACKEND_LOCAL,
+    WAKE_BUTTON_DOMAINS,
 )
 from .wake.bluez import BlueZAdapter, async_discover_bluez_adapters
 from .wake.exceptions import WakeBackendError
@@ -75,6 +77,32 @@ def _token_is_valid(token: str) -> bool:
     except (TypeError, ValueError):
         return False
     return 0 < len(payload) <= MAX_MANUFACTURER_PAYLOAD_LENGTH
+
+
+def _local_token(user_input: dict[str, Any], errors: dict[str, str]) -> str:
+    """Use one captured token or build the known 16-byte standby format."""
+    token = user_input.get(CONF_TOKEN, "").strip()
+    mac = user_input.get(CONF_PROJECTOR_BLUETOOTH_MAC, "").strip()
+    if bool(token) == bool(mac):
+        errors["base"] = "choose_token_or_mac"
+        return ""
+    if token:
+        if not _token_is_valid(token):
+            errors[CONF_TOKEN] = "invalid_token"
+        return token
+
+    # Accept compact hex and six octets with consistent separators.
+    if not re.fullmatch(
+        r"[0-9a-fA-F]{2}([:-]?)[0-9a-fA-F]{2}(?:\1[0-9a-fA-F]{2}){4}", mac
+    ):
+        errors[CONF_PROJECTOR_BLUETOOTH_MAC] = "invalid_projector_mac"
+        return ""
+    address = bytes.fromhex(mac.replace(":", "").replace("-", ""))
+    if address in (bytes(6), b"\xff" * 6):
+        errors[CONF_PROJECTOR_BLUETOOTH_MAC] = "invalid_projector_mac"
+        return ""
+    # Issue #38, WM03H standby capture. Other formats still use manual input.
+    return (b"\x2e" + address[::-1] + bytes.fromhex("ffffff3043524b544d")).hex()
 
 
 def _is_wake_button_entity(entity_id: Any) -> bool:
@@ -203,8 +231,7 @@ class XgimiConfigFlow(
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            if not _token_is_valid(user_input[CONF_TOKEN]):
-                errors[CONF_TOKEN] = "invalid_token"
+            token = _local_token(user_input, errors)
             if user_input.get(CONF_BLUETOOTH_ADAPTER) not in {
                 option["value"] for option in adapter_options
             }:
@@ -212,7 +239,7 @@ class XgimiConfigFlow(
             if not errors:
                 data = {
                     **self._core_data,
-                    CONF_TOKEN: user_input[CONF_TOKEN],
+                    CONF_TOKEN: token,
                 }
                 options = {
                     **_common_options(),
@@ -226,29 +253,25 @@ class XgimiConfigFlow(
                     options=options,
                 )
 
-        defaults = user_input or {}
+        # Suggestions keep invalid input editable without restoring a cleared
+        # field when the user switches between token and MAC on a retry.
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_TOKEN): str,
+                vol.Optional(CONF_PROJECTOR_BLUETOOTH_MAC): str,
+                vol.Required(
+                    CONF_BLUETOOTH_ADAPTER, default=adapter_options[0]["value"]
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=adapter_options,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+            }
+        )
         return self.async_show_form(
             step_id="local",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_TOKEN,
-                        default=defaults.get(CONF_TOKEN, vol.UNDEFINED),
-                    ): str,
-                    vol.Required(
-                        CONF_BLUETOOTH_ADAPTER,
-                        default=defaults.get(
-                            CONF_BLUETOOTH_ADAPTER,
-                            adapter_options[0]["value"],
-                        ),
-                    ): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=adapter_options,
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        )
-                    ),
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
             last_step=True,
         )
@@ -408,9 +431,7 @@ class XgimiOptionsFlow(_WakeFlowMixin, config_entries.OptionsFlowWithReload):
                 if current.configured_backend == WAKE_BACKEND_LOCAL:
                     options.update(
                         {
-                            CONF_BLUETOOTH_ADAPTER: user_input[
-                                CONF_BLUETOOTH_ADAPTER
-                            ],
+                            CONF_BLUETOOTH_ADAPTER: user_input[CONF_BLUETOOTH_ADAPTER],
                             CONF_ADVERTISEMENT_DURATION: user_input[
                                 CONF_ADVERTISEMENT_DURATION
                             ],

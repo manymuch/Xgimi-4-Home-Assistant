@@ -15,13 +15,15 @@
       },
       "local": {
         "title": "設定本機藍牙喚醒",
-        "description": "請輸入投影機的 BLE 權杖，並選擇支援 BLE 廣播的本機介面卡。",
+        "description": "選擇本機藍牙介面卡，填入擷取的 BLE 權杖或投影機的藍牙位址，二選一。",
         "data": {
           "token": "BLE 權杖",
+          "projector_bluetooth_mac": "投影機藍牙 MAC 位址",
           "bluetooth_adapter": "本機藍牙介面卡"
         },
         "data_description": {
           "token": "來自鍵 70 的十六進位製造商資料值；請勿包含鍵本身。",
+          "projector_bluetooth_mac": "例如 01:23:45:67:89:AB。請使用投影機的藍牙位址，遙控器、Wi-Fi 或乙太網路位址皆不適用。若機型使用其他格式，請填入擷取的權杖。",
           "bluetooth_adapter": "僅列出已偵測到且支援 BLE 廣播的本機介面卡。"
         }
       },
@@ -41,7 +43,9 @@
       "invalid_backend": "請選擇支援的喚醒後端。",
       "invalid_token": "權杖必須為 1 至 16 位元組的十六進位資料。",
       "invalid_adapter": "請選擇已偵測到且支援廣播的介面卡之一。",
-      "invalid_button": "請選擇 Home Assistant 按鈕或輸入按鈕實體。"
+      "invalid_button": "請選擇 Home Assistant 按鈕或輸入按鈕實體。",
+      "choose_token_or_mac": "請填入 BLE 權杖或投影機藍牙位址，另一項留空。",
+      "invalid_projector_mac": "請輸入有效的藍牙位址，例如 01:23:45:67:89:AB。"
     },
     "abort": {
       "already_configured": "此投影機已設定完成。",
@@ -68,7 +72,7 @@
           "debug_logging": "記錄詳細的喚醒與本機 BlueZ 活動。預設為停用。",
           "bluetooth_adapter": "請選擇已偵測到且支援 BLE 廣播的本機介面卡。",
           "advertisement_duration": "每次本機藍牙廣播的註冊持續時間，範圍為 1 至 10 秒。",
-          "ble_increment": "啟用後，第一次傳送會使用已設定的權杖；之後每次傳送會將位元組 0 遞增（以 256 為模數）。計數器僅存在記憶體中，重新啟動後會重置。",
+          "ble_increment": "每次成功註冊廣播後遞增第一個位元組，超過 255 後歸零，重新啟動後繼續計數。關閉此選項可使用固定權杖。",
           "wake_button": "每次喚醒請求都會按下所選的 Home Assistant 按鈕一次。"
         }
       }

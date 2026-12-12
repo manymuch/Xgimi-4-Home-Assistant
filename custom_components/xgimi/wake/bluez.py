@@ -27,6 +27,7 @@ from ..const import (
     XGIMI_MANUFACTURER_ID,
     XGIMI_SERVICE_UUID,
 )
+from .counter import WakeCounter
 from .exceptions import (
     AdapterRemovedError,
     AdvertisementRegistrationError,
@@ -54,11 +55,13 @@ ADVERTISEMENT_INTERFACE = "org.bluez.LEAdvertisement1"
 
 DBUS_ERROR_SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"
 DBUS_ERROR_NAME_HAS_NO_OWNER = "org.freedesktop.DBus.Error.NameHasNoOwner"
+DBUS_ERROR_ACCESS_DENIED = "org.freedesktop.DBus.Error.AccessDenied"
 DBUS_ERROR_NO_REPLY = "org.freedesktop.DBus.Error.NoReply"
 
 BLUEZ_ERROR_INVALID_ARGUMENTS = "org.bluez.Error.InvalidArguments"
 BLUEZ_ERROR_ALREADY_EXISTS = "org.bluez.Error.AlreadyExists"
 BLUEZ_ERROR_INVALID_LENGTH = "org.bluez.Error.InvalidLength"
+BLUEZ_ERROR_NOT_AUTHORIZED = "org.bluez.Error.NotAuthorized"
 BLUEZ_ERROR_NOT_PERMITTED = "org.bluez.Error.NotPermitted"
 BLUEZ_ERROR_DOES_NOT_EXIST = "org.bluez.Error.DoesNotExist"
 
@@ -101,7 +104,6 @@ class BlueZAdapter:
     address: str | None
     supported_instances: int | None
     active_instances: int | None
-    bluez_version: str | None
     supported_includes: tuple[str, ...] | None
     supported_features: tuple[str, ...] | None
     supported_capabilities: dict[str, int] | None
@@ -109,10 +111,8 @@ class BlueZAdapter:
     @property
     def has_free_instance(self) -> bool:
         """Return whether the adapter has an advertising slot available."""
-        if self.supported_instances is None:
-            return True
-        active = self.active_instances or 0
-        return self.supported_instances > active
+        # BlueZ already deducts ActiveInstances from SupportedInstances.
+        return self.supported_instances is None or self.supported_instances > 0
 
     @property
     def display_name(self) -> str:
@@ -311,6 +311,8 @@ async def _async_get_managed_objects(
             DBUS_ERROR_NAME_HAS_NO_OWNER,
         ):
             raise BlueZUnavailableError from err
+        if err.error_name == DBUS_ERROR_ACCESS_DENIED:
+            raise InsufficientBluetoothPermissionsError from err
         if err.error_name == DBUS_ERROR_NO_REPLY:
             raise DBusConnectionLostError from err
         raise BlueZUnavailableError from err
@@ -345,7 +347,6 @@ def _all_adapters(
                     manager_properties, "SupportedInstances"
                 ),
                 active_instances=_optional_int(manager_properties, "ActiveInstances"),
-                bluez_version=_optional_str(adapter_properties, "Name"),
                 supported_includes=_optional_str_tuple(
                     manager_properties, "SupportedIncludes"
                 ),
@@ -409,7 +410,7 @@ class BlueZWakeBackend:
         *,
         adapter_path: str,
         duration: float = 4.0,
-        incremental: bool = False,
+        counter: WakeCounter | None = None,
         debug_logging: bool = False,
         bus_factory: BusFactory = _default_bus_factory,
     ) -> None:
@@ -417,8 +418,8 @@ class BlueZWakeBackend:
         self._token = token
         self.adapter_path = adapter_path
         self.duration = duration
-        self.incremental = incremental
-        self._counter: int | None = None
+        self._counter = counter
+        self._registration_error: str | None = None
         self._debug_logging = debug_logging
         self._bus_factory = bus_factory
         self._lock = asyncio.Lock()
@@ -448,17 +449,6 @@ class BlueZWakeBackend:
         if not payload or len(payload) > MAX_MANUFACTURER_PAYLOAD_LENGTH:
             raise InvalidAdvertisementDataError
         return payload
-
-    def _payload_for_send(self) -> bytes:
-        """Return the next BLE payload, optionally advancing its first byte."""
-        payload = self._manufacturer_payload()
-        if not self.incremental:
-            return payload
-        if self._counter is None:
-            self._counter = payload[0]
-        next_payload = bytes((self._counter,)) + payload[1:]
-        self._counter = (self._counter + 1) % 256
-        return next_payload
 
     async def _async_connect_and_select(
         self,
@@ -529,6 +519,7 @@ class BlueZWakeBackend:
             )
             self._log_debug("Advertisement registration completed")
         except _DBusCallError as err:
+            self._registration_error = err.error_name
             self._log_debug(
                 "Advertisement registration failed error=%s", err.error_name
             )
@@ -538,6 +529,8 @@ class BlueZWakeBackend:
             ):
                 raise InvalidAdvertisementDataError from err
             if err.error_name == BLUEZ_ERROR_NOT_PERMITTED:
+                raise NoAdvertisingInstanceError from err
+            if err.error_name in (DBUS_ERROR_ACCESS_DENIED, BLUEZ_ERROR_NOT_AUTHORIZED):
                 raise InsufficientBluetoothPermissionsError from err
             if err.error_name == BLUEZ_ERROR_DOES_NOT_EXIST:
                 raise AdapterRemovedError from err
@@ -629,7 +622,10 @@ class BlueZWakeBackend:
             if self._closed:
                 raise WakeBackendClosedError
 
-            payload = self._payload_for_send()
+            self._registration_error = None
+            payload = self._manufacturer_payload()
+            if self._counter is not None:
+                payload = await self._counter.async_payload(payload)
             bus, adapter = await self._async_connect_and_select()
             released = asyncio.Event()
             advertisement = XgimiAdvertisement(payload, released)
@@ -647,6 +643,8 @@ class BlueZWakeBackend:
                 await self._async_register(bus, adapter, advertisement_path)
                 registered = True
                 self._registered = True
+                if self._counter is not None:
+                    await self._counter.async_advance()
                 await self._async_wait_while_advertising(bus, released)
 
                 if not bus.connected:
@@ -704,7 +702,7 @@ class BlueZWakeBackend:
         adapter = self._selected_adapter
         return {
             "debug_logging": self._debug_logging,
-            "ble_increment": self.incremental,
+            "ble_increment": self._counter is not None,
             "dbus_available": self._dbus_available,
             "bluez_available": self._bluez_available,
             "selected_adapter": adapter.path if adapter else None,
@@ -715,9 +713,7 @@ class BlueZWakeBackend:
             "active_instances": (
                 adapter.active_instances if adapter is not None else None
             ),
-            "bluez_version": (
-                adapter.bluez_version if self._debug_logging and adapter else None
-            ),
+            "registration_error": self._registration_error,
             "supported_includes": (
                 list(adapter.supported_includes)
                 if self._debug_logging

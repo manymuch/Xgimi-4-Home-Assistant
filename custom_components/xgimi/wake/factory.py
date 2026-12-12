@@ -27,11 +27,11 @@ from ..const import (
     MIN_ADVERTISEMENT_DURATION,
     MIN_SCAN_INTERVAL,
     WAKE_BACKEND_ESP32,
-    WAKE_BACKEND_LOCAL,
     WAKE_BACKENDS,
 )
 from .base import WakeBackend
 from .bluez import BlueZWakeBackend
+from .counter import WakeCounter, counter_store
 from .esp32 import ESP32WakeBackend
 from .exceptions import WakeBackendError
 
@@ -149,6 +149,10 @@ def create_wake_backend(
         token,
         adapter_path=config.bluetooth_adapter or "",
         duration=config.advertisement_duration,
-        incremental=config.ble_increment,
+        counter=(
+            WakeCounter(counter_store(hass, entry.entry_id))
+            if config.ble_increment
+            else None
+        ),
         debug_logging=config.debug_logging,
     )

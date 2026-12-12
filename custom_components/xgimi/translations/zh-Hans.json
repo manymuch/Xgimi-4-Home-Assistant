@@ -15,13 +15,15 @@
       },
       "local": {
         "title": "配置本地蓝牙唤醒",
-        "description": "请输入投影仪蓝牙开机token，并选择一个支持 BLE 广播的具体本地蓝牙设备。",
+        "description": "选择本地蓝牙适配器，填写捕获的 BLE token 或投影仪的蓝牙地址，二选一。",
         "data": {
           "token": "蓝牙开机token",
+          "projector_bluetooth_mac": "投影仪蓝牙 MAC 地址",
           "bluetooth_adapter": "本地蓝牙设备"
         },
         "data_description": {
           "token": "来自 key 70 的十六进制 manufacturer-data 值；不要包含 key 本身。",
+          "projector_bluetooth_mac": "例如 01:23:45:67:89:AB。请使用投影仪的蓝牙地址，遥控器、Wi-Fi 或以太网地址均不适用。若机型使用其他格式，请填写捕获的 token。",
           "bluetooth_adapter": "这里只列出已发现且支持 BLE 广播的本地蓝牙设备。"
         }
       },
@@ -41,7 +43,9 @@
       "invalid_backend": "请选择受支持的唤醒后端。",
       "invalid_token": "token 必须是 1–16 字节的十六进制数据。",
       "invalid_adapter": "请选择已发现且支持 BLE 广播的设备。",
-      "invalid_button": "请选择 Home Assistant 按钮或输入按钮实体。"
+      "invalid_button": "请选择 Home Assistant 按钮或输入按钮实体。",
+      "choose_token_or_mac": "请填写 BLE token 或投影仪蓝牙地址，另一项留空。",
+      "invalid_projector_mac": "请输入有效的蓝牙地址，例如 01:23:45:67:89:AB。"
     },
     "abort": {
       "already_configured": "此投影仪已经配置。",
@@ -68,7 +72,7 @@
           "debug_logging": "记录详细的唤醒和本地 BlueZ 活动。默认关闭。",
           "bluetooth_adapter": "选择已发现且支持 BLE 广播的本地蓝牙设备。",
           "advertisement_duration": "每次本地蓝牙广播的注册时间，范围为 1 到 10 秒。",
-          "ble_increment": "启用后，第一次发送使用配置的蓝牙开机token，之后每次发送将第 0 字节按 256 取模递增。计数器仅保存在内存中，重启后重置。",
+          "ble_increment": "每次成功注册广播后递增首字节，超过 255 后归零，重启后继续计数。关闭此选项可使用固定 token。",
           "wake_button": "每次请求唤醒时按下一次所选的 Home Assistant 按钮。"
         }
       }
