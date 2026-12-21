@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "إعداد جهاز عرض XGIMI",
+        "description": "أدخل اسم جهاز العرض ومضيفه، ثم اختر آلية التشغيل عن بُعد.",
+        "data": {
+          "name": "اسم جهاز العرض",
+          "host": "مضيف جهاز العرض أو عنوان IP",
+          "wake_backend": "آلية التشغيل عن بُعد"
+        },
+        "data_description": {
+          "wake_backend": "اختر Bluetooth المحلي لمضيف Home Assistant هذا، أو ESP32 للضغط على زر في Home Assistant. لا يمكن تغيير الآلية بعد الإعداد."
+        }
+      },
+      "local": {
+        "title": "إعداد التشغيل عبر Bluetooth المحلي",
+        "description": "اختر محوّلًا محليًا وأدخل إما رمز BLE الذي تم التقاطه أو عنوان Bluetooth الخاص بجهاز العرض.",
+        "data": {
+          "token": "رمز BLE",
+          "projector_bluetooth_mac": "عنوان MAC لـ Bluetooth الخاص بجهاز العرض",
+          "bluetooth_adapter": "محوّل Bluetooth المحلي"
+        },
+        "data_description": {
+          "token": "قيمة بيانات المصنّع بالنظام السداسي عشري من المفتاح 70؛ لا تُدخل المفتاح نفسه.",
+          "projector_bluetooth_mac": "مثال: 01:23:45:67:89:AB. استخدم عنوان Bluetooth الخاص بجهاز العرض. لن تعمل عناوين جهاز التحكم عن بُعد أو Wi-Fi أو Ethernet. إذا كان طرازك يستخدم تنسيقًا مختلفًا، فأدخل رمزًا تم التقاطه بدلًا من ذلك.",
+          "bluetooth_adapter": "تُعرض فقط المحوّلات المحلية المكتشفة التي تدعم بث إعلانات BLE."
+        }
+      },
+      "esp32": {
+        "title": "إعداد التشغيل عبر ESP32",
+        "description": "اختر أي كيان زر أو input button في Home Assistant. يؤدي تشغيل جهاز العرض إلى الضغط على هذا الزر مرة واحدة.",
+        "data": {
+          "wake_button": "زر التشغيل"
+        },
+        "data_description": {
+          "wake_button": "يتم استدعاء الزر المحدد عبر button.press أو input_button.press. لا يفحص التكامل حالته ولا يتطلب ESPHome."
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "اسم المضيف أو عنوان IP غير صالح.",
+      "invalid_backend": "اختر آلية تشغيل مدعومة.",
+      "invalid_token": "يجب أن يتكوّن الرمز من 1 إلى 16 بايت من البيانات السداسية العشرية.",
+      "invalid_adapter": "اختر أحد المحوّلات المكتشفة التي تدعم بث الإعلانات.",
+      "invalid_button": "اختر كيان زر أو input button في Home Assistant.",
+      "choose_token_or_mac": "أدخل إما رمز BLE أو عنوان Bluetooth لجهاز العرض. اترك الحقل الآخر فارغًا.",
+      "invalid_projector_mac": "أدخل عنوان Bluetooth صالحًا مثل 01:23:45:67:89:AB."
+    },
+    "abort": {
+      "already_configured": "جهاز العرض هذا مُعدّ بالفعل.",
+      "no_local_adapter": "لم يتم العثور على محوّل Bluetooth محلي يدعم بث الإعلانات. تحقق من خدمة Bluetooth والمحوّل على المضيف، أو اختر ESP32."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "إعدادات تكامل XGIMI",
+        "description": "اضبط الإعدادات المشتركة وخيارات آلية التشغيل المحددة.",
+        "data": {
+          "alive_port": "منفذ فحص إمكانية الوصول",
+          "scan_interval": "الفاصل الزمني لتحديث الحالة",
+          "debug_logging": "تفعيل سجل تصحيح الأخطاء",
+          "bluetooth_adapter": "محوّل Bluetooth المحلي",
+          "advertisement_duration": "مدة الإعلان",
+          "ble_increment": "زيادة عدّاد رمز BLE",
+          "wake_button": "زر التشغيل"
+        },
+        "data_description": {
+          "alive_port": "منفذ TCP المستخدم لاكتشاف ما إذا كان جهاز العرض قيد التشغيل. القيمة الافتراضية 554.",
+          "scan_interval": "عدد مرات تحديث حالة طاقة جهاز العرض، بالثواني. القيمة الافتراضية 30.",
+          "debug_logging": "تسجيل تفاصيل نشاط التشغيل ونشاط BlueZ المحلي. معطّل افتراضيًا.",
+          "bluetooth_adapter": "اختر محوّلًا محليًا مكتشفًا يدعم بث إعلانات BLE.",
+          "advertisement_duration": "المدة التي يُسجَّل فيها كل إعلان Bluetooth محلي، من 1 إلى 10 ثوانٍ.",
+          "ble_increment": "يزيد البايت الأول بعد كل تسجيل ناجح للإعلان. يعود العدّاد إلى الصفر بعد 255 ويستأنف بعد إعادة التشغيل. اتركه معطّلًا لإعادة استخدام الرمز الثابت.",
+          "wake_button": "يُضغط زر Home Assistant المحدد مرة واحدة عن كل طلب تشغيل."
+        }
+      }
+    },
+    "error": {
+      "invalid_adapter": "اختر أحد المحوّلات المكتشفة التي تدعم بث الإعلانات.",
+      "invalid_button": "اختر كيان زر أو input button في Home Assistant."
+    }
+  },
+  "selector": {
+    "wake_backend": {
+      "options": {
+        "local": "Bluetooth المحلي",
+        "esp32": "ESP32"
+      }
+    }
+  },
+  "issues": {
+    "dbus_unavailable": {
+      "title": "ناقل D-Bus الخاص بالنظام غير متاح",
+      "description": "لا تستطيع آلية التشغيل المحلية الاتصال بـ D-Bus الخاص بالنظام. في Home Assistant Container، قم بتركيب `/run/dbus:/run/dbus:ro` من مضيف Docker وأضف `NET_ADMIN` و`NET_RAW`."
+    },
+    "bluez_unavailable": {
+      "title": "خدمة BlueZ على المضيف غير متاحة",
+      "description": "شغّل خدمة BlueZ على المضيف وتحقق من أن Home Assistant يستطيع الوصول إليها عبر D-Bus الخاص بالنظام."
+    },
+    "no_local_adapter": {
+      "title": "لا يوجد محوّل Bluetooth محلي يدعم بث الإعلانات",
+      "description": "لم يتم العثور على محوّل Bluetooth محلي يدعم بث إعلانات BLE. صِل وحدة تحكم Bluetooth بالمضيف وتحقق من الإعدادات ← الأجهزة والخدمات ← Bluetooth."
+    },
+    "configured_adapter_missing": {
+      "title": "محوّل Bluetooth المُعدّ مفقود",
+      "description": "لم يعد المحوّل المحلي المحدد موجودًا أو لم يعد يدعم بث إعلانات BLE. أعد توصيله أو اختر محوّلًا فعليًا آخر في خيارات التكامل."
+    },
+    "wake_backend_failure": {
+      "title": "فشلت آلية التشغيل عبر Bluetooth المحلي",
+      "description": "تعذّر على آلية التشغيل المحلية إرسال الإعلان. تحقق من تشخيصات التكامل وإعدادات Bluetooth المحلي."
+    }
+  }
+}
