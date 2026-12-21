@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "XGIMI-Projektor konfigurieren",
+        "description": "Gib den Namen und den Host des Projektors ein und wähle dann das Wake-Backend.",
+        "data": {
+          "name": "Name des Projektors",
+          "host": "Host oder IP-Adresse des Projektors",
+          "wake_backend": "Wake-Backend"
+        },
+        "data_description": {
+          "wake_backend": "Wähle „Lokales Bluetooth“ für diesen Home-Assistant-Host oder ESP32, um eine Home-Assistant-Schaltfläche zu drücken. Das Backend kann nach der Einrichtung nicht mehr geändert werden."
+        }
+      },
+      "local": {
+        "title": "Lokales Bluetooth-Wecken konfigurieren",
+        "description": "Wähle einen lokalen Adapter und gib entweder ein aufgezeichnetes BLE-Token oder die Bluetooth-Adresse des Projektors ein.",
+        "data": {
+          "token": "BLE-Token",
+          "projector_bluetooth_mac": "Bluetooth-MAC-Adresse des Projektors",
+          "bluetooth_adapter": "Lokaler Bluetooth-Adapter"
+        },
+        "data_description": {
+          "token": "Hexadezimaler Herstellerdaten-Wert von Schlüssel 70; den Schlüssel selbst nicht mit eingeben.",
+          "projector_bluetooth_mac": "Beispiel: 01:23:45:67:89:AB. Verwende die Bluetooth-Adresse des Projektors. Adressen der Fernbedienung, des WLANs oder von Ethernet funktionieren nicht. Verwendet dein Modell ein anderes Format, gib stattdessen ein aufgezeichnetes Token ein.",
+          "bluetooth_adapter": "Es werden nur gefundene lokale Adapter mit BLE-Advertising-Unterstützung aufgelistet."
+        }
+      },
+      "esp32": {
+        "title": "ESP32-Wecken konfigurieren",
+        "description": "Wähle eine beliebige Home-Assistant-Button- oder input_button-Entität. Beim Einschalten des Projektors wird diese Schaltfläche einmal gedrückt.",
+        "data": {
+          "wake_button": "Wecken-Schaltfläche"
+        },
+        "data_description": {
+          "wake_button": "Die gewählte Schaltfläche wird mit button.press oder input_button.press aufgerufen. Die Integration prüft ihren Zustand nicht und benötigt kein ESPHome."
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Der Hostname oder die IP-Adresse ist ungültig.",
+      "invalid_backend": "Wähle ein unterstütztes Wake-Backend.",
+      "invalid_token": "Das Token muss aus 1–16 Byte hexadezimalen Daten bestehen.",
+      "invalid_adapter": "Wähle einen der gefundenen Adapter mit Advertising-Unterstützung.",
+      "invalid_button": "Wähle eine Home-Assistant-Button- oder input_button-Entität.",
+      "choose_token_or_mac": "Gib entweder ein BLE-Token oder eine Bluetooth-Adresse des Projektors ein. Lass das andere Feld leer.",
+      "invalid_projector_mac": "Gib eine gültige Bluetooth-Adresse ein, z. B. 01:23:45:67:89:AB."
+    },
+    "abort": {
+      "already_configured": "Dieser Projektor ist bereits konfiguriert.",
+      "no_local_adapter": "Es wurde kein lokaler Bluetooth-Adapter mit Advertising-Unterstützung gefunden. Prüfe den Bluetooth-Dienst und den Adapter des Hosts oder wähle ESP32."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen der XGIMI-Integration",
+        "description": "Konfiguriere die allgemeinen Einstellungen und die Optionen des gewählten Wake-Backends.",
+        "data": {
+          "alive_port": "Port der Erreichbarkeitsprüfung",
+          "scan_interval": "Intervall der Zustandsaktualisierung",
+          "debug_logging": "Debug-Protokollierung aktivieren",
+          "bluetooth_adapter": "Lokaler Bluetooth-Adapter",
+          "advertisement_duration": "Dauer der Advertisement-Aussendung",
+          "ble_increment": "BLE-Token-Zähler erhöhen",
+          "wake_button": "Wecken-Schaltfläche"
+        },
+        "data_description": {
+          "alive_port": "TCP-Port, mit dem erkannt wird, ob der Projektor eingeschaltet ist. Standard ist 554.",
+          "scan_interval": "Wie oft der Einschaltzustand des Projektors aktualisiert wird, in Sekunden. Standard ist 30.",
+          "debug_logging": "Detaillierte Wake- und lokale BlueZ-Aktivität protokollieren. Standardmäßig deaktiviert.",
+          "bluetooth_adapter": "Wähle einen gefundenen lokalen Adapter mit BLE-Advertising-Unterstützung.",
+          "advertisement_duration": "Wie lange jedes lokale Bluetooth-Advertisement registriert bleibt, von 1 bis 10 Sekunden.",
+          "ble_increment": "Erhöht das erste Byte nach jeder erfolgreichen Advertisement-Registrierung. Der Zähler springt bei 255 zurück und wird nach Neustarts fortgesetzt. Ausgeschaltet lassen, um das feste Token weiterzuverwenden.",
+          "wake_button": "Die gewählte Home-Assistant-Schaltfläche wird bei jeder Wake-Anfrage einmal gedrückt."
+        }
+      }
+    },
+    "error": {
+      "invalid_adapter": "Wähle einen der gefundenen Adapter mit Advertising-Unterstützung.",
+      "invalid_button": "Wähle eine Home-Assistant-Button- oder input_button-Entität."
+    }
+  },
+  "selector": {
+    "wake_backend": {
+      "options": {
+        "local": "Lokales Bluetooth",
+        "esp32": "ESP32"
+      }
+    }
+  },
+  "issues": {
+    "dbus_unavailable": {
+      "title": "System-D-Bus ist nicht verfügbar",
+      "description": "Das lokale Wake-Backend kann keine Verbindung zum System-D-Bus herstellen. Binde bei Home Assistant Container `/run/dbus:/run/dbus:ro` vom Docker-Host ein und füge `NET_ADMIN` und `NET_RAW` hinzu."
+    },
+    "bluez_unavailable": {
+      "title": "Der BlueZ-Dienst des Hosts ist nicht verfügbar",
+      "description": "Starte den BlueZ-Dienst des Hosts und stelle sicher, dass Home Assistant über den System-D-Bus darauf zugreifen kann."
+    },
+    "no_local_adapter": {
+      "title": "Kein lokaler Bluetooth-Adapter mit Advertising-Unterstützung",
+      "description": "Es wurde kein lokaler Bluetooth-Adapter mit BLE-Advertising-Unterstützung gefunden. Schließe einen Bluetooth-Controller an den Host an und prüfe Einstellungen → Geräte & Dienste → Bluetooth."
+    },
+    "configured_adapter_missing": {
+      "title": "Der konfigurierte Bluetooth-Adapter fehlt",
+      "description": "Der gewählte lokale Adapter ist nicht mehr vorhanden oder unterstützt kein BLE-Advertising mehr. Schließe ihn erneut an oder wähle in den Integrationsoptionen einen anderen konkreten Adapter."
+    },
+    "wake_backend_failure": {
+      "title": "Das lokale Bluetooth-Wake-Backend ist fehlgeschlagen",
+      "description": "Das lokale Wake-Backend konnte das Advertisement nicht senden. Prüfe die Diagnose der Integration und die lokale Bluetooth-Konfiguration."
+    }
+  }
+}
