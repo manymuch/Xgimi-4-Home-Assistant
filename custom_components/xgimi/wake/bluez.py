@@ -115,6 +115,21 @@ class BlueZAdapter:
         return self.supported_instances is None or self.supported_instances > 0
 
     @property
+    def wake_tx_power(self) -> int:
+        """Request the adapter's maximum power when available, in dBm."""
+        # Keep the existing TxPower property for compatibility with #43 and #61.
+        if "CanSetTxPower" not in (self.supported_features or ()):
+            return 0
+        capabilities = self.supported_capabilities or {}
+        maximum = capabilities.get("MaxTxPower")
+        # BlueZ rejects LEAdvertisement1.TxPower outside -127 to +20 dBm.
+        if maximum is None or not -127 <= maximum <= 20:
+            return 0
+        if maximum < capabilities.get("MinTxPower", -127):
+            return 0
+        return maximum
+
+    @property
     def display_name(self) -> str:
         """Return a user-facing adapter label."""
         details = f" ({self.address})" if self.address else ""
@@ -132,11 +147,14 @@ class _DBusCallError(Exception):
 class XgimiAdvertisement(ServiceInterface):
     """Exported org.bluez.LEAdvertisement1 object."""
 
-    def __init__(self, manufacturer_payload: bytes, released: asyncio.Event) -> None:
+    def __init__(
+        self, manufacturer_payload: bytes, released: asyncio.Event, *, tx_power: int = 0
+    ) -> None:
         """Initialize the XGIMI BLE advertisement."""
         super().__init__(ADVERTISEMENT_INTERFACE)
         self._manufacturer_payload = manufacturer_payload
         self._released = released
+        self._tx_power = tx_power
 
     @dbus_property(access=PropertyAccess.READ, name="Type")
     def advertisement_type(self) -> "s":  # noqa: F821
@@ -166,7 +184,7 @@ class XgimiAdvertisement(ServiceInterface):
     @dbus_property(access=PropertyAccess.READ, name="TxPower")
     def tx_power(self) -> "n":  # noqa: F821
         """Return the requested advertisement transmit power."""
-        return 0
+        return self._tx_power
 
     @dbus_property(access=PropertyAccess.READ, name="MinInterval")
     def min_interval(self) -> "u":  # noqa: F821
@@ -628,7 +646,8 @@ class BlueZWakeBackend:
                 payload = await self._counter.async_payload(payload)
             bus, adapter = await self._async_connect_and_select()
             released = asyncio.Event()
-            advertisement = XgimiAdvertisement(payload, released)
+            tx_power = adapter.wake_tx_power
+            advertisement = XgimiAdvertisement(payload, released, tx_power=tx_power)
             advertisement_path = f"/org/homeassistant/xgimi/advertisement_{uuid4().hex}"
             registered = False
             self._bus = bus
@@ -636,8 +655,10 @@ class BlueZWakeBackend:
             self._advertisement_path = advertisement_path
             try:
                 self._log_debug(
-                    "Starting XGIMI BLE wake advertisement duration=%s",
+                    "Starting XGIMI BLE wake advertisement duration=%s "
+                    "requested_tx_power=%s dBm",
                     self.duration,
+                    tx_power,
                 )
                 bus.export(advertisement_path, advertisement)
                 await self._async_register(bus, adapter, advertisement_path)
